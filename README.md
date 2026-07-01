@@ -1,5 +1,7 @@
 # tf-atom-vpc-endpoint-route-table-association-aws
 
+> Terraform atom module that associates a single AWS Gateway VPC endpoint with a route table.
+
 [![CI](https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws/actions/workflows/ci.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws/actions/workflows/ci.yml)
 [![Release](https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws/actions/workflows/auto-release.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws/actions/workflows/auto-release.yml)
 [![CodeQL](https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws/actions/workflows/codeql.yml/badge.svg)](https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws/actions/workflows/codeql.yml)
@@ -38,18 +40,25 @@ AWS Provider
 
 ## Features
 
-- Single AWS resource per module (atom pattern)
-- Context propagation via tf-label for consistent naming/tagging
-- Conditional creation with `enabled` flag
-- Composable - designed to be used within molecules
-- Fully tested with `terraform test`
-- Security scanned with Trivy
+- Manages a single `aws_vpc_endpoint_route_table_association` (atom pattern — one resource per module)
+- Associates a Gateway VPC endpoint (`vpc_endpoint_id`) with a route table (`route_table_id`)
+- Conditional creation via the tf-label `enabled` flag (`enabled = false` creates nothing)
+- Context propagation via tf-label for consistent naming/tagging across a molecule
+- Composable — designed to be consumed from within molecules
+- Exposes `association_id` and `enabled` outputs for downstream wiring
+- Verified with `terraform test` (mock-provider unit tests) and Trivy security scanning
 
 ## Usage
 
 ```hcl
 module "vpc_endpoint_route_table_association" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws.git?ref=v1.1.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws.git?ref=v1.0.0"
+
+  # Required
+  route_table_id  = "rtb-0123456789abcdef0"
+  vpc_endpoint_id = "vpce-0123456789abcdef0"
+
+  # Context (naming/tagging) — usually threaded from a parent molecule
   context = module.this.context
 }
 ```
@@ -113,3 +122,21 @@ module "vpc_endpoint_route_table_association" {
 | <a name="output_association_id"></a> [association\_id](#output\_association\_id) | The ID of the VPC Endpoint Route Table Association. |
 | <a name="output_enabled"></a> [enabled](#output\_enabled) | Whether the module is enabled. |
 <!-- END_TF_DOCS -->
+
+## Tests
+
+Unit tests live in `tests/unit/` and use a mock AWS provider, so they run without
+AWS credentials. They assert on plan-known values (resource count, the tf-label
+`id`, input pass-throughs, and the `enabled`/`association_id` outputs).
+
+```bash
+# Unit tests (mock provider, no AWS credentials required)
+terraform init -backend=false
+terraform test -test-directory=tests/unit
+
+# or via the Makefile
+make test-unit
+
+# Integration tests (require real AWS credentials)
+terraform test -test-directory=tests/integration
+```
