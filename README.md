@@ -55,7 +55,7 @@ AWS Provider
 
 ```hcl
 module "vpc_endpoint_route_table_association" {
-  source = "git::https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws.git?ref=v1.0.0"
+  source = "git::https://github.com/PlatformStackPulse/tf-atom-vpc-endpoint-route-table-association-aws.git?ref=v1.1.0"
 
   # Required
   route_table_id  = "rtb-0123456789abcdef0"
